@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Intelligent AI Research Assistant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    .markdown-body pre { background: #1e293b; color: #f8fafc; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; margin: 0.5rem 0; }
+    .markdown-body code { font-family: monospace; background: #334155; color: #38bdf8; padding: 0.15rem 0.35rem; border-radius: 0.25rem; }
+    .markdown-body table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; }
+    .markdown-body th, .markdown-body td { border: 1px solid #475569; padding: 0.5rem; text-align: left; }
+    .markdown-body th { background-color: #334155; }
+    .chat-scroll::-webkit-scrollbar { width: 6px; }
+    .chat-scroll::-webkit-scrollbar-track { background: #0f172a; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans">
+
+  <!-- Header -->
+  <header class="bg-slate-900 border-b border-slate-800 px-6 py-4 flex items-center justify-between shadow-lg sticky top-0 z-50">
+    <div class="flex items-center space-x-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center text-white shadow-md">
+        <i class="fa-solid fa-atom text-xl"></i>
+      </div>
+      <div>
+        <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-indigo-400 to-cyan-300 bg-clip-text text-transparent">
+          AI Research Assistant
+        </h1>
+        <p class="text-xs text-slate-400">Production Multi-Agent RAG & Observability Engine</p>
+      </div>
+    </div>
+
+    <!-- System Status & Quick Metrics -->
+    <div class="flex items-center space-x-6 text-sm">
+      <div class="flex items-center space-x-2 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
+        <span id="health-indicator" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="health-status" class="text-slate-300 font-medium">System Online</span>
+      </div>
+      <div class="hidden sm:flex items-center space-x-2 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
+        <i class="fa-solid fa-coins text-amber-400"></i>
+        <span id="header-cost" class="text-slate-300 font-mono">$0.0000</span>
+      </div>
+      <div class="hidden md:flex items-center space-x-2 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
+        <i class="fa-solid fa-bolt text-indigo-400"></i>
+        <span id="header-tokens" class="text-slate-300 font-mono">0 Tok</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="bg-slate-900/60 border-b border-slate-800 px-6 flex space-x-2 overflow-x-auto">
+    <button onclick="switchTab('chat')" id="tab-btn-chat" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-indigo-500 text-indigo-400 flex items-center space-x-2">
+      <i class="fa-solid fa-comments"></i><span>Research Chat</span>
+    </button>
+    <button onclick="switchTab('documents')" id="tab-btn-documents" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center space-x-2">
+      <i class="fa-solid fa-file-pdf"></i><span>Document Base</span>
+      <span id="doc-badge" class="bg-slate-800 text-xs px-2 py-0.5 rounded-full border border-slate-700 text-slate-300">0</span>
+    </button>
+    <button onclick="switchTab('multiagent')" id="tab-btn-multiagent" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center space-x-2">
+      <i class="fa-solid fa-users-gear"></i><span>Multi-Agent Swarm</span>
+    </button>
+    <button onclick="switchTab('telemetry')" id="tab-btn-telemetry" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center space-x-2">
+      <i class="fa-solid fa-chart-line"></i><span>Telemetry & Evals</span>
+    </button>
+  </nav>
+
+  <!-- Main Content Areas -->
+  <main class="flex-1 flex flex-col overflow-hidden max-w-7xl w-full mx-auto p-4 sm:p-6">
+
+    <!-- 1. CHAT TAB -->
+    <div id="tab-chat" class="tab-content flex-1 flex flex-col bg-slate-900 rounded-2xl border border-slate-800 shadow-xl overflow-hidden">
+      <!-- Conversation History Container -->
+      <div id="chat-messages" class="flex-1 overflow-y-auto p-6 space-y-6 chat-scroll">
+        <!-- Assistant Welcome Message -->
+        <div class="flex items-start space-x-3 max-w-3xl">
+          <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shrink-0 shadow">
+            <i class="fa-solid fa-robot text-sm"></i>
+          </div>
+          <div class="bg-slate-800/90 border border-slate-700 rounded-2xl rounded-tl-none p-4 text-sm text-slate-200 shadow-sm leading-relaxed">
+            <p class="font-semibold text-indigo-400 mb-1">Research Assistant</p>
+            Hello! I am your research agent with document intelligence, web verification, multi-agent collaboration, and strict anti-hallucination grounding. Ask questions, compute analyses, or query uploaded papers.
+          </div>
+        </div>
+      </div>
+
+      <!-- HITL Interactive Approval Modal/Card (Hidden by default) -->
+      <div id="hitl-banner" class="hidden mx-6 mb-4 p-4 rounded-xl bg-amber-950/70 border border-amber-600/50 shadow-lg text-sm animate-fade-in">
+        <div class="flex items-start justify-between">
+          <div class="flex items-start space-x-3">
+            <div class="p-2 bg-amber-600/30 rounded-lg text-amber-400">
+              <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+            </div>
+            <div>
+              <h4 class="font-bold text-amber-300">Sensitive Action Approval Required</h4>
+              <p id="hitl-description" class="text-slate-300 text-xs mt-1">Agent requests authorization to perform a sensitive operation.</p>
+              <div id="hitl-details" class="mt-2 text-xs font-mono bg-slate-900/80 p-2 rounded border border-amber-900/50 text-amber-200"></div>
+            </div>
+          </div>
+          <div class="flex flex-col space-y-2 shrink-0 ml-4">
+            <button onclick="respondHITL(true)" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow transition">
+              <i class="fa-solid fa-check mr-1"></i>Approve
+            </button>
+            <button onclick="respondHITL(false)" class="px-4 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-semibold shadow transition">
+              <i class="fa-solid fa-xmark mr-1"></i>Reject
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Real-time Agent Status Banner (Reasoning / Tool Invocations) -->
+      <div id="status-banner" class="hidden px-6 py-2 bg-slate-800/60 border-t border-slate-800 text-xs text-slate-400 flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+          <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+          <span id="status-text" class="font-medium text-slate-300">Formulating plan...</span>
+        </div>
+        <span id="active-tool-badge" class="hidden bg-indigo-950 border border-indigo-700 text-indigo-300 px-2 py-0.5 rounded text-[11px] font-mono"></span>
+      </div>
+
+      <!-- Input Form -->
+      <div class="p-4 bg-slate-900/90 border-t border-slate-800 flex flex-col space-y-2">
+        <div class="flex items-center space-x-3">
+          <div class="flex items-center space-x-2 text-xs text-slate-400 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+            <input type="checkbox" id="stream-toggle" checked class="rounded border-slate-600 text-indigo-500 focus:ring-0">
+            <label for="stream-toggle" class="cursor-pointer select-none">Stream SSE</label>
+          </div>
+          <div class="text-xs text-slate-500" id="thread-id-display">Thread: thread_init</div>
+        </div>
+        <div class="flex space-x-3">
+          <textarea id="chat-input" rows="2" placeholder="Ask a question, query research documents, calculate..."
+            class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 resize-none"></textarea>
+          <button id="send-btn" onclick="sendChat()" class="px-5 bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-semibold rounded-xl text-sm shadow-md transition flex items-center justify-center space-x-2">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span class="hidden sm:inline">Send</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. DOCUMENTS TAB -->
+    <div id="tab-documents" class="tab-content hidden flex-1 flex flex-col space-y-6">
+      <!-- Upload Card -->
+      <div class="bg-slate-900 rounded-2xl border border-dashed border-slate-700 p-8 text-center hover:border-indigo-500 transition shadow-lg">
+        <i class="fa-solid fa-cloud-arrow-up text-4xl text-indigo-400 mb-3"></i>
+        <h3 class="text-lg font-bold text-slate-200">Upload Research Documents</h3>
+        <p class="text-xs text-slate-400 max-w-md mx-auto mt-1 mb-4">
+          Select or drag and drop PDF files. Documents are extracted page-by-page, chunked, and embedded into persistent ChromaDB.
+        </p>
+        <div class="flex items-center justify-center space-x-3">
+          <input type="file" id="pdf-file-input" accept=".pdf" class="hidden" onchange="uploadPDF(event)">
+          <button onclick="document.getElementById('pdf-file-input').click()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-xl shadow transition">
+            <i class="fa-solid fa-file-arrow-up mr-2"></i>Select PDF Document
+          </button>
+        </div>
+        <div id="upload-status" class="mt-4 text-xs font-semibold text-slate-300"></div>
+      </div>
+
+      <!-- Indexed Document List -->
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-6 shadow-xl flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold text-slate-200 flex items-center space-x-2">
+            <i class="fa-solid fa-database text-cyan-400"></i>
+            <span>Indexed Documents</span>
+          </h3>
+          <button onclick="loadDocuments()" class="text-xs text-indigo-400 hover:text-indigo-300 flex items-center space-x-1">
+            <i class="fa-solid fa-arrows-rotate"></i><span>Refresh</span>
+          </button>
+        </div>
+        <div class="overflow-x-auto flex-1">
+          <table class="w-full text-left text-xs text-slate-300">
+            <thead class="bg-slate-800/80 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-700">
+              <tr>
+                <th class="py-3 px-4">Filename</th>
+                <th class="py-3 px-4">Pages</th>
+                <th class="py-3 px-4">Chunks</th>
+                <th class="py-3 px-4">Size</th>
+                <th class="py-3 px-4">Uploaded</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="documents-tbody" class="divide-y divide-slate-800">
+              <tr>
+                <td colspan="6" class="py-8 text-center text-slate-500 italic">No research documents indexed yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. MULTI-AGENT SWARM TAB -->
+    <div id="tab-multiagent" class="tab-content hidden flex-1 flex flex-col space-y-6">
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-6 shadow-xl">
+        <div class="flex items-center space-x-3 mb-3">
+          <div class="p-2 bg-indigo-600/30 text-indigo-400 rounded-xl">
+            <i class="fa-solid fa-sitemap text-xl"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-100">Supervisor Multi-Agent Collaboration</h3>
+            <p class="text-xs text-slate-400">Coordinated team of 5 specialized agents: Supervisor, Web Researcher, Document Expert, Data Analyst, and Final Report Writer.</p>
+          </div>
+        </div>
+        <div class="flex space-x-3 mt-4">
+          <input type="text" id="multiagent-topic" placeholder="e.g. Compare LLM reasoning techniques and quantization impact on latency"
+            class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+          <button onclick="runMultiAgent()" id="multiagent-btn" class="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold rounded-xl text-sm shadow transition flex items-center space-x-2">
+            <i class="fa-solid fa-play"></i><span>Launch Swarm</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Agent Workflow Visualization & Findings -->
+      <div class="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-6 overflow-hidden">
+        <!-- Trail Cards -->
+        <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 shadow-xl flex flex-col overflow-hidden">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center space-x-2">
+            <i class="fa-solid fa-shoe-prints text-indigo-400"></i><span>Agent Handoff Trail</span>
+          </h4>
+          <div id="multiagent-trail" class="flex-1 overflow-y-auto space-y-3 chat-scroll pr-1">
+            <p class="text-xs text-slate-500 italic">No workflow executed yet.</p>
+          </div>
+        </div>
+
+        <!-- Synthesis Report View -->
+        <div class="lg:col-span-2 bg-slate-900 rounded-2xl border border-slate-800 p-6 shadow-xl flex flex-col overflow-hidden">
+          <div class="flex items-center justify-between mb-3 border-b border-slate-800 pb-3">
+            <h4 class="text-sm font-bold text-slate-100 flex items-center space-x-2">
+              <i class="fa-solid fa-file-lines text-cyan-400"></i><span>Synthesized Research Report</span>
+            </h4>
+            <span id="multiagent-iter" class="text-xs font-mono text-slate-400">Iterations: 0</span>
+          </div>
+          <div id="multiagent-report" class="flex-1 overflow-y-auto markdown-body text-sm text-slate-300 chat-scroll pr-2 leading-relaxed">
+            <p class="text-slate-500 italic">Submit a research topic above to execute the 5-agent team.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. TELEMETRY & EVALUATION TAB -->
+    <div id="tab-telemetry" class="tab-content hidden flex-1 flex flex-col space-y-6 overflow-y-auto chat-scroll pr-1">
+      <!-- Metric Cards Grid -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-slate-400 font-medium">Total Cost</span>
+            <i class="fa-solid fa-dollar-sign text-emerald-400 text-sm"></i>
+          </div>
+          <p id="metric-cost" class="text-2xl font-bold font-mono text-slate-100 mt-2">$0.0000</p>
+          <span class="text-[11px] text-slate-500 mt-1 block">Gemini + Ollama Free</span>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-slate-400 font-medium">Total Tokens</span>
+            <i class="fa-solid fa-microchip text-indigo-400 text-sm"></i>
+          </div>
+          <p id="metric-tokens" class="text-2xl font-bold font-mono text-slate-100 mt-2">0</p>
+          <span id="metric-token-breakdown" class="text-[11px] text-slate-500 mt-1 block">0 In / 0 Out</span>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-slate-400 font-medium">Cache Hit Ratio</span>
+            <i class="fa-solid fa-database text-cyan-400 text-sm"></i>
+          </div>
+          <p id="metric-cache-ratio" class="text-2xl font-bold font-mono text-slate-100 mt-2">0.0%</p>
+          <span id="metric-cache-counts" class="text-[11px] text-slate-500 mt-1 block">0 Hits / 0 Misses</span>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-slate-400 font-medium">Rate Limit Status</span>
+            <i class="fa-solid fa-shield-halved text-amber-400 text-sm"></i>
+          </div>
+          <p id="metric-ratelimit" class="text-2xl font-bold font-mono text-slate-100 mt-2">60 / 60</p>
+          <span class="text-[11px] text-slate-500 mt-1 block">Sliding window (60s)</span>
+        </div>
+      </div>
+
+      <!-- Evaluation Benchmarking Section -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-4 border-b border-slate-800 pb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-100 flex items-center space-x-2">
+              <i class="fa-solid fa-square-poll-vertical text-purple-400"></i>
+              <span>Ragas-Compatible Evaluation Benchmarks</span>
+            </h3>
+            <p class="text-xs text-slate-400 mt-1">Measures Retrieval Relevance, Faithfulness, Context Precision@K, Context Recall, Citation Correctness & Tool Accuracy.</p>
+          </div>
+          <button onclick="runBenchmark()" id="benchmark-btn" class="px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold rounded-xl text-xs shadow transition flex items-center space-x-2">
+            <i class="fa-solid fa-vial-virus"></i><span>Run Benchmark Suite</span>
+          </button>
+        </div>
+
+        <div id="benchmark-status" class="hidden mb-4 p-3 bg-indigo-950/60 border border-indigo-700/60 rounded-xl text-xs text-indigo-300 flex items-center space-x-2">
+          <span class="w-2 h-2 rounded-full bg-indigo-400 animate-ping"></span>
+          <span>Computing 8 Ragas metrics over benchmark samples...</span>
+        </div>
+
+        <div id="benchmark-report" class="markdown-body text-xs text-slate-300 leading-relaxed">
+          <p class="text-slate-500 italic">Click "Run Benchmark Suite" to evaluate the RAG and Routing pipeline.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // State management
+    let currentThreadId = "thread_" + Math.random().toString(36).substring(2, 10);
+    document.getElementById("thread-id-display").innerText = "Thread: " + currentThreadId;
+    let pendingHITLRequestId = null;
+
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+      document.querySelectorAll(".tab-btn").forEach(el => {
+        el.classList.remove("border-indigo-500", "text-indigo-400");
+        el.classList.add("border-transparent", "text-slate-400");
+      });
+      document.getElementById("tab-" + tabId).classList.remove("hidden");
+      const activeBtn = document.getElementById("tab-btn-" + tabId);
+      activeBtn.classList.remove("border-transparent", "text-slate-400");
+      activeBtn.classList.add("border-indigo-500", "text-indigo-400");
+
+      if (tabId === "documents") loadDocuments();
+      if (tabId === "telemetry") refreshTelemetry();
+    }
+
+    // Append Chat Bubble
+    function appendMessage(role, text, citations = []) {
+      const container = document.getElementById("chat-messages");
+      const bubble = document.createElement("div");
+      bubble.className = "flex items-start space-x-3 max-w-3xl " + (role === "user" ? "ml-auto justify-end" : "");
+
+      const isUser = role === "user";
+      const icon = isUser ? '<i class="fa-solid fa-user text-xs"></i>' : '<i class="fa-solid fa-robot text-xs"></i>';
+      const iconBg = isUser ? 'bg-cyan-600' : 'bg-indigo-600';
+      const bodyBg = isUser ? 'bg-indigo-950/80 border-indigo-800' : 'bg-slate-800/90 border-slate-700';
+
+      let citationHtml = "";
+      if (citations && citations.length > 0) {
+        citationHtml = `<div class="mt-3 pt-2 border-t border-slate-700/60 flex flex-wrap gap-1.5">
+          ${citations.map(c => `
+            <span class="bg-indigo-950 text-indigo-300 border border-indigo-800 text-[10px] px-2 py-0.5 rounded font-mono">
+              <i class="fa-solid fa-book-open mr-1"></i>${c.filename || c.title || 'Doc'} (p.${c.page_number || c.page || 1})
+            </span>
+          `).join("")}
+        </div>`;
+      }
+
+      bubble.innerHTML = `
+        ${!isUser ? `<div class="w-8 h-8 rounded-lg ${iconBg} flex items-center justify-center text-white shrink-0 shadow">${icon}</div>` : ''}
+        <div class="${bodyBg} border rounded-2xl ${isUser ? 'rounded-tr-none' : 'rounded-tl-none'} p-4 text-sm text-slate-200 shadow-sm leading-relaxed max-w-xl">
+          <p class="font-semibold ${isUser ? 'text-cyan-400' : 'text-indigo-400'} text-xs mb-1">${isUser ? 'You' : 'Research Assistant'}</p>
+          <div class="markdown-body">${marked.parse(text)}</div>
+          ${citationHtml}
+        </div>
+        ${isUser ? `<div class="w-8 h-8 rounded-lg ${iconBg} flex items-center justify-center text-white shrink-0 shadow">${icon}</div>` : ''}
+      `;
+      container.appendChild(bubble);
+      container.scrollTop = container.scrollHeight;
+      return bubble;
+    }
+
+    // Chat Execution
+    async function sendChat() {
+      const input = document.getElementById("chat-input");
+      const msg = input.value.trim();
+      if (!msg) return;
+
+      appendMessage("user", msg);
+      input.value = "";
+
+      const stream = document.getElementById("stream-toggle").checked;
+      const statusBanner = document.getElementById("status-banner");
+      const statusText = document.getElementById("status-text");
+      const toolBadge = document.getElementById("active-tool-badge");
+      statusBanner.classList.remove("hidden");
+      statusText.innerText = "Analyzing query...";
+
+      if (stream) {
+        try {
+          const resp = await fetch("/api/chat/stream", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: msg, thread_id: currentThreadId, stream: true })
+          });
+
+          const reader = resp.body.getReader();
+          const decoder = new TextDecoder("utf-8");
+          let assistantText = "";
+          let bubble = null;
+          let citationsList = [];
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            const chunk = decoder.decode(value);
+            const lines = chunk.split("\n");
+
+            for (const line of lines) {
+              if (line.startsWith("data: ")) {
+                try {
+                  const event = JSON.parse(line.substring(6));
+                  if (event.event_type === "reasoning_status") {
+                    statusText.innerText = event.data.status || "Reasoning...";
+                  } else if (event.event_type === "tool_start") {
+                    toolBadge.innerText = "Tool: " + (event.data.tool || "");
+                    toolBadge.classList.remove("hidden");
+                  } else if (event.event_type === "tool_end") {
+                    toolBadge.classList.add("hidden");
+                  } else if (event.event_type === "token") {
+                    assistantText += event.data.token || "";
+                    if (!bubble) bubble = appendMessage("assistant", assistantText);
+                    else {
+                      bubble.querySelector(".markdown-body").innerHTML = marked.parse(assistantText);
+                      document.getElementById("chat-messages").scrollTop = document.getElementById("chat-messages").scrollHeight;
+                    }
+                  } else if (event.event_type === "citation") {
+                    citationsList.push(event.data);
+                  } else if (event.event_type === "hitl_interrupt") {
+                    showHITLBanner(event.data);
+                  }
+                } catch (e) {}
+              }
+            }
+          }
+        } catch (err) {
+          appendMessage("assistant", "⚠️ Error during streaming: " + err.message);
+        }
+      } else {
+        try {
+          const resp = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: msg, thread_id: currentThreadId })
+          });
+          const data = await resp.json();
+          appendMessage("assistant", data.response, data.citations);
+          if (data.pending_approval) {
+            showHITLBanner(data.pending_approval);
+          }
+        } catch (err) {
+          appendMessage("assistant", "⚠️ Error: " + err.message);
+        }
+      }
+
+      statusBanner.classList.add("hidden");
+      refreshTelemetry();
+    }
+
+    // HITL Banner display
+    function showHITLBanner(approval) {
+      pendingHITLRequestId = approval.request_id;
+      const banner = document.getElementById("hitl-banner");
+      document.getElementById("hitl-description").innerText = approval.description || "Approval required";
+      document.getElementById("hitl-details").innerText = JSON.stringify(approval.tool_args || {}, null, 2);
+      banner.classList.remove("hidden");
+    }
+
+    async function respondHITL(approved) {
+      const banner = document.getElementById("hitl-banner");
+      banner.classList.add("hidden");
+      try {
+        const resp = await fetch("/api/chat/resume", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            thread_id: currentThreadId,
+            approved: approved,
+            reason: approved ? "Approved in UI" : "Rejected in UI"
+          })
+        });
+        const data = await resp.json();
+        appendMessage("assistant", (approved ? "✅ Action approved: " : "❌ Action rejected: ") + data.response);
+      } catch (err) {
+        appendMessage("assistant", "⚠️ Error applying approval decision: " + err.message);
+      }
+    }
+
+    // PDF Upload
+    async function uploadPDF(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const statusDiv = document.getElementById("upload-status");
+      statusDiv.innerHTML = `<span class="text-indigo-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Uploading & chunking ${file.name}...</span>`;
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      try {
+        const resp = await fetch("/api/documents/upload", {
+          method: "POST",
+          body: formData
+        });
+        const data = await resp.json();
+        if (resp.ok) {
+          statusDiv.innerHTML = `<span class="text-emerald-400"><i class="fa-solid fa-circle-check mr-2"></i>Indexed ${data.filename} (${data.total_chunks} chunks, ${data.total_pages} pages)</span>`;
+          loadDocuments();
+        } else {
+          statusDiv.innerHTML = `<span class="text-rose-400">⚠️ ${data.detail || 'Upload failed'}</span>`;
+        }
+      } catch (err) {
+        statusDiv.innerHTML = `<span class="text-rose-400">⚠️ Network error: ${err.message}</span>`;
+      }
+    }
+
+    // Load Documents
+    async function loadDocuments() {
+      try {
+        const resp = await fetch("/api/documents");
+        const data = await resp.json();
+        const tbody = document.getElementById("documents-tbody");
+        document.getElementById("doc-badge").innerText = data.total;
+
+        if (data.documents.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-500 italic">No research documents indexed yet.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = data.documents.map(d => `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-3 px-4 font-semibold text-slate-200"><i class="fa-solid fa-file-pdf text-rose-400 mr-2"></i>${d.filename}</td>
+            <td class="py-3 px-4">${d.total_pages}</td>
+            <td class="py-3 px-4 font-mono text-cyan-400">${d.total_chunks}</td>
+            <td class="py-3 px-4">${Math.round(d.file_size_bytes / 1024)} KB</td>
+            <td class="py-3 px-4 text-slate-400 text-[11px]">${d.uploaded_at.substring(0, 10)}</td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="deleteDoc('${d.document_id}')" class="text-rose-400 hover:text-rose-300 text-xs px-2 py-1 rounded bg-rose-950/40 border border-rose-900/60">
+                <i class="fa-solid fa-trash mr-1"></i>Delete
+              </button>
+            </td>
+          </tr>
+        `).join("");
+      } catch (e) {}
+    }
+
+    async function deleteDoc(docId) {
+      if (!confirm("Delete this document and all its vector embeddings?")) return;
+      try {
+        await fetch("/api/documents/" + docId, { method: "DELETE" });
+        loadDocuments();
+      } catch (e) {}
+    }
+
+    // Multi-Agent Execution
+    async function runMultiAgent() {
+      const topicInput = document.getElementById("multiagent-topic");
+      const topic = topicInput.value.trim();
+      if (!topic) return;
+
+      const btn = document.getElementById("multiagent-btn");
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Swarm Working...';
+
+      const trailDiv = document.getElementById("multiagent-trail");
+      trailDiv.innerHTML = '<div class="p-3 bg-purple-950/40 border border-purple-800 rounded-xl text-xs text-purple-300 animate-pulse"><i class="fa-solid fa-brain mr-2"></i>Supervisor coordinating sub-agents...</div>';
+
+      const reportDiv = document.getElementById("multiagent-report");
+      reportDiv.innerHTML = '<div class="p-8 text-center text-slate-400"><i class="fa-solid fa-atom fa-spin text-3xl mb-3 text-indigo-400"></i><p>Executing Multi-Agent Graph (Supervisor -> Research -> Document -> Data Analyst -> Writer)...</p></div>';
+
+      try {
+        const resp = await fetch("/api/multi-agent/research", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ topic: topic })
+        });
+        const data = await resp.json();
+
+        document.getElementById("multiagent-iter").innerText = `Iterations: ${data.total_iterations} | ${data.duration_seconds}s`;
+        reportDiv.innerHTML = marked.parse(data.final_report);
+
+        trailDiv.innerHTML = (data.contributions || []).map(c => `
+          <div class="p-3 bg-slate-800/80 border border-slate-700 rounded-xl text-xs">
+            <div class="flex items-center justify-between text-[11px] font-semibold text-indigo-400 mb-1">
+              <span><i class="fa-solid fa-user-gear mr-1"></i>${(c.agent || c.agent_name || 'Agent').toUpperCase()}</span>
+              <span class="text-slate-500">${c.confidence ? Math.round(c.confidence * 100) + '%' : ''}</span>
+            </div>
+            <p class="text-slate-300">${c.summary_output || c.summary || c.task_directive || 'Contribution recorded'}</p>
+          </div>
+        `).join("");
+      } catch (err) {
+        reportDiv.innerHTML = `<p class="text-rose-400">⚠️ Error: ${err.message}</p>`;
+      }
+
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-play mr-2"></i>Launch Swarm';
+      refreshTelemetry();
+    }
+
+    // Telemetry & Benchmark
+    async function refreshTelemetry() {
+      try {
+        const resp = await fetch("/api/telemetry/metrics");
+        const data = await resp.json();
+        const costStr = "$" + Number(data.estimated_cost_usd).toFixed(4);
+        document.getElementById("metric-cost").innerText = costStr;
+        document.getElementById("header-cost").innerText = costStr;
+        document.getElementById("metric-tokens").innerText = data.total_tokens.toLocaleString();
+        document.getElementById("header-tokens").innerText = data.total_tokens.toLocaleString() + " Tok";
+        document.getElementById("metric-token-breakdown").innerText = `${data.prompt_tokens} In / ${data.completion_tokens} Out`;
+        document.getElementById("metric-cache-ratio").innerText = (data.hit_ratio * 100).toFixed(1) + "%";
+        document.getElementById("metric-cache-counts").innerText = `${data.cache_hits} Hits / ${data.cache_misses} Misses`;
+        document.getElementById("metric-ratelimit").innerText = `${data.rate_limit_remaining} / 60`;
+      } catch (e) {}
+    }
+
+    async function runBenchmark() {
+      const btn = document.getElementById("benchmark-btn");
+      const status = document.getElementById("benchmark-status");
+      btn.disabled = true;
+      status.classList.remove("hidden");
+
+      try {
+        const resp = await fetch("/api/eval/benchmark", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dataset_name: "research_rag_benchmark" })
+        });
+        const data = await resp.json();
+        document.getElementById("benchmark-report").innerHTML = marked.parse(data.report_markdown);
+      } catch (err) {
+        document.getElementById("benchmark-report").innerHTML = `<p class="text-rose-400">⚠️ Benchmark error: ${err.message}</p>`;
+      }
+
+      status.classList.add("hidden");
+      btn.disabled = false;
+    }
+
+    // Health Check on load
+    async function checkHealth() {
+      try {
+        const resp = await fetch("/health");
+        const data = await resp.json();
+        document.getElementById("health-status").innerText = data.status === "healthy" ? "System Online" : "Degraded";
+        if (data.status !== "healthy") {
+          document.getElementById("health-indicator").className = "w-2.5 h-2.5 rounded-full bg-amber-400";
+        }
+      } catch (e) {
+        document.getElementById("health-status").innerText = "Offline";
+        document.getElementById("health-indicator").className = "w-2.5 h-2.5 rounded-full bg-rose-500";
+      }
+    }
+
+    // Enter key submits chat
+    document.getElementById("chat-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendChat();
+      }
+    });
+
+    // Initial calls
+    checkHealth();
+    loadDocuments();
+    refreshTelemetry();
+  </script>
+</body>
+</html>
