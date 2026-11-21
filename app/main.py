@@ -6,6 +6,7 @@ from typing import AsyncGenerator
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.dependencies import init_api_databases
 from app.api.router import api_router
@@ -89,4 +90,11 @@ async def get_web_ui() -> HTMLResponse:
     else:
         html_content = "<h1>Intelligent AI Research Assistant UI</h1><p>API is operational.</p>"
     return HTMLResponse(content=html_content)
+
+
+# Mount Angular Production Dashboard if compiled
+angular_dist_dir = Path(__file__).resolve().parent.parent / "frontend" / "dist" / "frontend" / "browser"
+if angular_dist_dir.exists():
+    app.mount("/dashboard", StaticFiles(directory=str(angular_dist_dir), html=True), name="angular_dashboard")
+
 

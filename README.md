@@ -210,12 +210,29 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
 ## Web UI Dashboard
 
-The built-in single-page web application (`/` or `/ui`) provides:
-1. **Research Chat**: Real-time SSE streaming with collapsible reasoning indicators, tool invocation badges, and grounded citation tags.
-2. **Interactive HITL Modals**: On-screen Approve/Reject confirmation dialogs whenever the agent initiates sensitive actions.
-3. **Document Knowledge Base**: Drag-and-drop PDF upload, page count and chunk tracking, and deletion.
-4. **Multi-Agent Research Swarm**: Topic input, live agent handoff audit visualization (Supervisor -> Research -> Document -> Analyst -> Writer), and final report rendering.
-5. **Telemetry & Benchmarks**: Live cards for cost ($), token count, cache hit ratio, and one-click Ragas evaluation execution.
+### 1. Angular 21 Enterprise Dashboard (`frontend/`)
+A production-grade, standalone **Angular 21** application consuming all endpoints in the [API Reference](#api-reference):
+- **Authentication**: JWT Bearer token management, user registration, login, and active user profile.
+- **Document Management**: Drag-and-drop PDF ingestion, chunking into ChromaDB, chunk preview inspector modal, and deletion.
+- **Research Chat & Streaming**: Native Server-Sent Events (SSE) streaming with live tokens, reasoning status, active tool badges (8 tools), grounded citations, and on-screen **Human-in-the-Loop (HITL)** Approve/Reject modals.
+- **Multi-Agent Swarm**: Hierarchical 5-agent research execution (Supervisor, Web Researcher, Document Expert, Data Analyst, Report Writer) with step-by-step delegation timeline and publication-grade Markdown reports.
+- **Telemetry & Benchmarks**: Real-time observability cards (financial cost, tokens, cache hit ratio, sliding-window rate limit) and 1-click **Ragas Benchmark Suite** execution across 8 metrics with scorecards.
+
+#### Running the Angular Dashboard:
+```bash
+# 1. Start FastAPI backend (Port 8000)
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+# 2. In a separate terminal, launch Angular dev server (Port 4200 with proxy to :8000)
+cd frontend
+npm start
+```
+- **Angular Dev Dashboard**: [http://localhost:4200/](http://localhost:4200/)
+- **FastAPI Hosted Dashboard**: [http://localhost:8000/dashboard/](http://localhost:8000/dashboard/) *(when compiled via `npm run build`)*
+
+### 2. Built-in Lightweight SPA (`/` or `/ui`)
+The single-file lightweight HTML/Tailwind/JS interface remains available at [http://localhost:8000/](http://localhost:8000/).
+
 
 ---
 
